@@ -1,0 +1,474 @@
+#include <iostream>
+#include "input.h"
+#include "data_structures.h"
+#include "sorting.h"
+#include "analyzer.h"
+#include "performance.h"
+
+// declarations 
+void resetWorkingData(DataStructure SelectedStructure, const int* originalArray, int size, int*& workingArray, Node*& head, Node*& tail);
+
+
+
+void resetWorkingData(DataStructure SelectedStructure, const int* originalArray, int size, int*& workingArray, Node*& head, Node*& tail)
+{
+	if (SelectedStructure == ARRAY)
+	{
+		deleteList(head, tail);
+
+		delete[] workingArray;
+		workingArray = nullptr;
+
+		copyArray(originalArray, workingArray, size);
+	}
+
+	else if (SelectedStructure == LINKED_LIST)
+	{
+		delete[] workingArray;
+		workingArray = nullptr;
+
+		buildListFromArray(originalArray, size, head, tail);
+	}
+}
+
+
+
+
+int main()
+{
+	int choice = 1;
+	int size = 0; // array size
+	int* originalArray = nullptr;
+	int* workingArray = nullptr;
+	Node* head = nullptr;
+	Node* tail = nullptr;
+	DataStructure SelectedStructure = ARRAY;
+	double lastExecutionTime = 0.0;
+	bool hasPerformanceResult = false;
+	const char* lastAlgorithm = nullptr;
+	DataStructure lastStructure = ARRAY;
+
+
+	std::cout << "=====ADAPTIVE SORTING SYSTEM=====\n";
+
+	std::cout << "Intelligent Sorting & Performance Analysis\n";
+
+
+	do
+	{
+		
+			std::cout << "\nMAIN MENU\n";
+
+			std::cout << "\n1. Enter data\n";
+
+			std::cout << "\n2. Select data structure\n";
+
+			std::cout << "\n3. Automatically sort data\n";
+
+			std::cout << "\n4. Manually select sorting algorithm\n";
+
+			std::cout << "\n5. View performance report\n";
+
+			std::cout << "\n6. Exit\n";
+
+			std::cout << "\nEnter your choice: ";
+
+			std::cin >> choice;
+		
+
+		switch (choice) 
+		{
+		case 1:
+		{
+			int newSize;
+			std::cout << "How many elements? ";
+			std::cin >> newSize;
+
+			if (newSize <= 0)
+			{
+				std::cout << "Invalid array size.\n";
+				break;
+			}
+
+			int inputChoice;
+
+			std::cout << "\nINPUT METHOD\n";
+			std::cout << "1. Manual input\n";
+			std::cout << "2. Random generation\n";
+			std::cout << "3. Nearly sorted generation\n";
+			std::cout << "Enter your choice: ";
+			std::cin >> inputChoice;
+
+			int minValue = 0;
+			int maxValue = 0;
+			int swapCount = 0;
+
+			if (inputChoice == 2)
+			{
+				std::cout << "Minimum random value: ";
+				std::cin >> minValue;
+
+				std::cout << "Maximum random value: ";
+				std::cin >> maxValue;
+
+				if (minValue > maxValue)
+				{
+					std::cout << "Invalid range.\n";
+					break;
+				}
+			}
+			else if (inputChoice == 3)
+			{
+				std::cout << "Number of random swaps: ";
+				std::cin >> swapCount;
+
+				if (swapCount < 0 || (newSize < 2 && swapCount > 0))
+				{
+					std::cout << "Invalid swap count.\n";
+					break;
+				}
+			}
+			else if (inputChoice != 1)
+			{
+				std::cout << "Invalid input method.\n";
+				break;
+			}
+
+			// Clear previous data
+			delete[] originalArray;
+			originalArray = nullptr;
+
+			delete[] workingArray;
+			workingArray = nullptr;
+
+			deleteList(head, tail);
+
+			lastExecutionTime = 0.0;
+			hasPerformanceResult = false;
+			lastAlgorithm = nullptr;
+			lastStructure = ARRAY;
+
+			size = newSize;
+
+			if (inputChoice == 1)
+				originalArray = inputArray(size);
+			else if (inputChoice == 2)
+				originalArray = generateRandomArray(size, minValue, maxValue);
+			else
+				originalArray = generateNearlySortedArray(size, swapCount);
+
+			SelectedStructure = ARRAY;
+
+			resetWorkingData(SelectedStructure, originalArray, size,
+				workingArray, head, tail);
+
+			break;
+		}
+		case 2:
+		{
+			if (originalArray == nullptr)
+			{
+				std::cout << "Please enter data first.\n";
+				break;
+			}
+
+			int DATAchoice;
+
+			do
+			{
+				std::cout << "\nSELECT DATA STRUCTURE\n";
+
+				std::cout << "1. Array\n";
+				std::cout << "2. Linked List\n";
+				std::cout << "Enter your choice : ";
+				std::cin >> DATAchoice;
+
+				switch (DATAchoice)
+				{
+				case 1:
+				{
+					SelectedStructure = ARRAY;
+					resetWorkingData(SelectedStructure, originalArray, size, workingArray, head, tail);
+
+					break;
+				}
+				case 2:
+				{
+					SelectedStructure = LINKED_LIST;
+					resetWorkingData(SelectedStructure, originalArray, size, workingArray, head, tail);
+
+					break;
+				}
+				default:
+				{
+					std::cout << "Invalid choice. Try again.\n";
+				}
+
+				}
+			} while (DATAchoice != 1 && DATAchoice != 2);
+
+
+
+
+			std::cout << "Data structure selected : ";
+
+			if (SelectedStructure == ARRAY)
+			{
+				std::cout << "ARRAY\n";
+				
+				for (int i = 0; i < size; i++)
+					std::cout << "|" << workingArray[i] << "| ";
+
+				std::cout << '\n';
+			}
+
+			else if (SelectedStructure == LINKED_LIST)
+			{
+				std::cout << "LINKED LIST\n";
+				displayList(head);
+			}
+
+			break;
+		}
+		case 3:
+		{
+			
+
+			if (originalArray == nullptr)
+			{
+				std::cout << "Please enter data first.\n";
+				break;
+			}
+
+			// Analyze the original input
+			InputAnalysis analysis = analyzeArray(originalArray, size);
+
+			std::cout << "\nINPUT ANALYSIS\n";
+			std::cout << "Input size: " << analysis.size << '\n';
+			std::cout << "Already sorted: "
+				<< (analysis.isSorted ? "Yes" : "No") << '\n';
+			std::cout << "Adjacent disorder count: "
+				<< analysis.disorderCount << '\n';
+			std::cout << "Disorder ratio: "
+				<< analysis.disorderRatio * 100 << "%\n";
+
+			// Restore the original unsorted data
+			resetWorkingData(SelectedStructure, originalArray, size,
+				workingArray, head, tail);
+
+			std::cout << "\nSorting data...\n";
+
+			if (SelectedStructure == ARRAY)
+			{
+				double elapsedTime;
+				void (*selectedSort)(int*, int);
+
+				if (size <= 20)
+				{
+					std::cout << "Selected algorithm: Insertion Sort\n";
+					selectedSort = insertionSort;
+				}
+				else if (analysis.isSorted || analysis.disorderRatio <= 0.10)
+				{
+					std::cout << "Selected algorithm: Insertion Sort\n";
+					selectedSort = insertionSort;
+				}
+				else
+				{
+					std::cout << "Selected algorithm: Quick Sort\n";
+					selectedSort = quickSort;
+				}
+
+				lastAlgorithm = (selectedSort == insertionSort)
+					? "Insertion Sort" : "Quick Sort";
+
+				lastStructure = ARRAY;
+
+				elapsedTime = measureSortingTime(selectedSort, workingArray, size);
+
+				lastExecutionTime = elapsedTime;
+				hasPerformanceResult = true;
+
+				std::cout << "\nSorted array:\n";
+
+				for (int i = 0; i < size; i++)
+					std::cout << "|" << workingArray[i] << "| ";
+
+				std::cout << "\nExecution time: " << elapsedTime << " ms\n";
+			}
+			else if (SelectedStructure == LINKED_LIST)
+			{
+				std::cout << "Selected algorithm: Merge Sort\n";
+
+				double elapsedTime = measureSortingTime(head, mergeSort);
+
+				lastAlgorithm = "Merge Sort";
+				lastStructure = LINKED_LIST;
+
+				lastExecutionTime = elapsedTime;
+				hasPerformanceResult = true;
+
+				// Recalculate tail after sorting
+				tail = head;
+
+				while (tail != nullptr && tail->next != nullptr)
+					tail = tail->next;
+
+				std::cout << "\nSorted linked list:\n";
+				displayList(head);
+
+				std::cout << "Execution time: " << elapsedTime << " ms\n";
+			}
+
+
+
+			break;
+		}
+
+		case 4:
+		{
+			if (originalArray == nullptr)
+			{
+				std::cout << "Please enter data first.\n";
+				break;
+			}
+
+			// Restore original unsorted data
+			resetWorkingData(SelectedStructure, originalArray, size,
+				workingArray, head, tail);
+
+			int algorithmChoice;
+
+			if (SelectedStructure == ARRAY)
+			{
+				std::cout << "\nSELECT SORTING ALGORITHM\n";
+				std::cout << "1. Insertion Sort\n";
+				std::cout << "2. Selection Sort\n";
+				std::cout << "3. Quick Sort\n";
+				std::cout << "4. Merge Sort\n";
+				std::cout << "Enter your choice: ";
+				std::cin >> algorithmChoice;
+
+				void (*selectedSort)(int*, int) = nullptr;
+
+				switch (algorithmChoice)
+				{
+				case 1:
+					selectedSort = insertionSort;
+					lastAlgorithm = "Insertion Sort";
+					break;
+
+				case 2:
+					selectedSort = selectionSort;
+					lastAlgorithm = "Selection Sort";
+					break;
+
+				case 3:
+					selectedSort = quickSort;
+					lastAlgorithm = "Quick Sort";
+					break;
+
+				case 4:
+					selectedSort = mergeSort;
+					lastAlgorithm = "Merge Sort";
+					break;
+
+				default:
+					std::cout << "Invalid algorithm choice.\n";
+					break;
+				}
+
+				if (selectedSort == nullptr)
+					break;
+
+				lastStructure = ARRAY;
+
+				lastExecutionTime =
+					measureSortingTime(selectedSort, workingArray, size);
+
+				hasPerformanceResult = true;
+
+				std::cout << "\nSorted array using "
+					<< lastAlgorithm << ":\n";
+
+				for (int i = 0; i < size; i++)
+					std::cout << "|" << workingArray[i] << "| ";
+
+				std::cout << "\nExecution time: "
+					<< lastExecutionTime << " ms\n";
+			}
+			else if (SelectedStructure == LINKED_LIST)
+			{
+				std::cout << "\nOnly Merge Sort is supported for linked lists.\n";
+				std::cout << "1. Merge Sort\n";
+				std::cout << "Enter your choice: ";
+				std::cin >> algorithmChoice;
+
+				if (algorithmChoice != 1)
+				{
+					std::cout << "Invalid algorithm choice.\n";
+					break;
+				}
+
+				lastAlgorithm = "Merge Sort";
+				lastStructure = LINKED_LIST;
+
+				lastExecutionTime = measureSortingTime(head, mergeSort);
+
+				hasPerformanceResult = true;
+
+				// Recalculate tail after sorting
+				tail = head;
+
+				while (tail != nullptr && tail->next != nullptr)
+					tail = tail->next;
+
+				std::cout << "\nSorted linked list using Merge Sort:\n";
+				displayList(head);
+
+				std::cout << "Execution time: "
+					<< lastExecutionTime << " ms\n";
+			}
+
+			break;
+		}
+
+		case 5:
+		{
+			if (!hasPerformanceResult)
+			{
+				std::cout << "No performance data available. Sort data first.\n";
+				break;
+			}
+
+			std::cout << "\nPERFORMANCE REPORT\n";
+			std::cout << "Data structure: "
+				<< (lastStructure == ARRAY ? "Array" : "Linked List") << '\n';
+			std::cout << "Algorithm: " << lastAlgorithm << '\n';
+			std::cout << "Execution time: " << lastExecutionTime << " ms\n";
+
+
+			break;
+		}
+		case 6:
+		{
+			std::cout << "Exiting program...\n";
+
+			delete[] originalArray;
+			delete[] workingArray;
+
+			originalArray = nullptr;
+			workingArray = nullptr;
+
+			deleteList(head, tail);
+			break;
+		}
+		default:
+		{
+			std::cout << "Invalid choice. Try again.\n";
+		}
+		}
+
+	} while (choice != 6);
+
+}
